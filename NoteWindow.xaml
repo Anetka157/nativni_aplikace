@@ -8,7 +8,37 @@
         Left="{Binding Left, Mode=TwoWay}"
         Top="{Binding Top, Mode=TwoWay}"
         ResizeMode="CanResizeWithGrip"
-        Background="Transparent">
+        Background="Transparent"
+        MouseLeftButtonDown="Header_MouseLeftButtonDown">
+
+    <Window.Resources>
+        <Style x:Key="FlatIconButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#18000000"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#28000000"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
     <Border Background="{Binding BackgroundColor}" CornerRadius="12" BorderBrush="#33000000" BorderThickness="1" Margin="5">
         <Border.Effect>
@@ -22,7 +52,7 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0" MouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent">
+            <Grid Grid.Row="0" Height="36" Background="#01FFFFFF" MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -30,31 +60,46 @@
 
                 <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
                          FontWeight="Bold" FontSize="15" Background="Transparent"
-                         BorderThickness="0" Foreground="#222222"/>
+                         BorderThickness="0" Foreground="#222222" VerticalAlignment="Center"
+                         TextWrapping="Wrap"/>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <ui:Button Icon="{ui:SymbolIcon Pin24}" Appearance="Transparent" Click="Pin_Click" ToolTip="Připnout navrch"/>
-                    <ui:Button Icon="{ui:SymbolIcon Add24}" Appearance="Transparent" Click="NewNote_Click" ToolTip="Nový lísteček"/>
-                    <ui:Button Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Click="DeleteNote_Click" ToolTip="Smazat lísteček"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="PinButton" Style="{StaticResource FlatIconButtonStyle}" Padding="5,4" Margin="1,0" Click="Pin_Click" ToolTip="Připnout / odepnout navrch">
+                        <TextBlock x:Name="PinIcon" Text="📌" FontSize="13" Opacity="0.35"/>
+                    </Button>
+
+                    <Button Style="{StaticResource FlatIconButtonStyle}" Padding="5,4" Margin="1,0" Click="ReturnToBoard_Click" ToolTip="Vrátit lísteček na tabuli">
+                        <TextBlock Text="↩" FontSize="14" FontWeight="SemiBold" Foreground="#222222"/>
+                    </Button>
+
+                    <Button Style="{StaticResource FlatIconButtonStyle}" Padding="5,4" Margin="1,0" Click="NewNote_Click" ToolTip="Nový lísteček na tabuli">
+                        <TextBlock Text="+" FontSize="16" FontWeight="SemiBold" Foreground="#222222"/>
+                    </Button>
+
+                    <Button Style="{StaticResource FlatIconButtonStyle}" Padding="5,4" Margin="1,0" Click="DeleteNote_Click" ToolTip="Smazat lísteček">
+                        <TextBlock Text="✕" FontSize="13" FontWeight="SemiBold" Foreground="#222222"/>
+                    </Button>
                 </StackPanel>
             </Grid>
 
-            <ScrollViewer Grid.Row="1" Margin="0,10,0,10" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer Grid.Row="1" Margin="0,10,0,10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding Tasks}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Grid Margin="0,3">
+                            <Grid Margin="0,4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <CheckBox IsChecked="{Binding IsCompleted}" VerticalAlignment="Center"/>
+                                <CheckBox IsChecked="{Binding IsCompleted}" VerticalAlignment="Top" Margin="0,3,0,0"/>
                                 <TextBox Grid.Column="1" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
                                          Background="Transparent" BorderThickness="0" Foreground="#333333"
-                                         VerticalAlignment="Center" Margin="5,0"/>
-                                <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon Delete20}" Appearance="Transparent"
-                                           Padding="2" Click="RemoveTask_Click" Tag="{Binding}"/>
+                                         VerticalAlignment="Center" Margin="6,0"
+                                         TextWrapping="Wrap" AcceptsReturn="True"/>
+                                <Button Grid.Column="2" Style="{StaticResource FlatIconButtonStyle}" Padding="4,2" Click="RemoveTask_Click" Tag="{Binding}" ToolTip="Smazat úkol" VerticalAlignment="Top">
+                                    <TextBlock Text="🗑" FontSize="12" Foreground="#333333"/>
+                                </Button>
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -66,8 +111,8 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <ui:TextBox x:Name="NewTaskBox" PlaceholderText="Nový úkol..." KeyDown="NewTaskBox_KeyDown" FontSize="12"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="5,0,0,0">
+                <ui:TextBox x:Name="NewTaskBox" PlaceholderText="Nový úkol..." KeyDown="NewTaskBox_KeyDown" FontSize="12" TextWrapping="Wrap"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="5,0,0,0" VerticalAlignment="Center">
                     <Button Width="18" Height="18" Background="#FFF9C4" BorderThickness="1" Click="Color_Click" Tag="#FFF9C4" Margin="2"/>
                     <Button Width="18" Height="18" Background="#E1F5FE" BorderThickness="1" Click="Color_Click" Tag="#E1F5FE" Margin="2"/>
                     <Button Width="18" Height="18" Background="#E8F5E9" BorderThickness="1" Click="Color_Click" Tag="#E8F5E9" Margin="2"/>
