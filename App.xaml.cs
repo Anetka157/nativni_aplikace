@@ -1,58 +1,70 @@
-﻿using System.Windows;
+﻿using System.Collections.ObjectModel;
+using System.IO;
+using System.Windows;
+using Newtonsoft.Json;
 using StickyFlow.Models;
-using StickyFlow.Services;
 
 namespace StickyFlow
 {
     public partial class App : Application
     {
-        private readonly StorageService _storage = new();
-        private List<StickyNote> _notes = new();
+        private readonly string _dataFilePath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "StickyFlow",
+            "notes.json"
+        );
+
+        private ObservableCollection<StickyNote> _notes = new();
 
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            var loaded = LoadNotes();
+            _notes = new ObservableCollection<StickyNote>(loaded);
+
+            if (_notes.Count == 0)
+            {
+                _notes.Add(new StickyNote { Title = "Vítej na tabuli!" });
+                SaveAll();
+            }
+
+            var mainWindow = new MainWindow(_notes, SaveAll);
+            MainWindow = mainWindow;
+            mainWindow.Show();
+        }
+
+        private List<StickyNote> LoadNotes()
+        {
             try
             {
-                _notes = _storage.LoadNotes();
+                if (!File.Exists(_dataFilePath))
+                    return new List<StickyNote>();
 
-                if (_notes.Count == 0)
-                {
-                    CreateNewNote();
-                }
-                else
-                {
-                    foreach (var note in _notes) OpenNoteWindow(note);
-                }
+                var json = File.ReadAllText(_dataFilePath);
+                return JsonConvert.DeserializeObject<List<StickyNote>>(json) ?? new List<StickyNote>();
             }
-            catch (Exception ex)
+            catch
             {
-                MessageBox.Show(ex.ToString(), "Chyba při startu StickyFlow", MessageBoxButton.OK, MessageBoxImage.Error);
-                Shutdown();
+                return new List<StickyNote>();
             }
         }
 
-        private void CreateNewNote()
+        private void SaveAll()
         {
-            var note = new StickyNote();
-            _notes.Add(note);
-            SaveAll();
-            OpenNoteWindow(note);
-        }
+            try
+            {
+                var dir = Path.GetDirectoryName(_dataFilePath);
+                if (!string.IsNullOrEmpty(dir))
+                    Directory.CreateDirectory(dir);
 
-        private void OpenNoteWindow(StickyNote note)
-        {
-            var win = new NoteWindow(note, SaveAll, DeleteNote, CreateNewNote);
-            win.Show();
+                var json = JsonConvert.SerializeObject(_notes.ToList(), Formatting.Indented);
+                File.WriteAllText(_dataFilePath, json);
+            }
+            catch
+            {
+                // Ignorovat dočasný zámek souboru při rychlém ukládání
+            }
         }
-
-        private void DeleteNote(StickyNote note)
-        {
-            _notes.Remove(note);
-            SaveAll();
-            if (_notes.Count == 0) Shutdown();
-        }
-
-        private void SaveAll() => _storage.SaveNotes(_notes);
     }
 }
