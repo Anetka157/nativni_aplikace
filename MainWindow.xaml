@@ -1,12 +1,201 @@
 ﻿<Window x:Class="StickyFlow.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:StickyFlow"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="StickyFlow – Tabule lístečků"
+        Height="680" Width="980"
+        MinHeight="450" MinWidth="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#F4F5F7">
 
+    <Window.Resources>
+        <Style x:Key="FlatIconButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#18000000"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#28000000"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Horní lišta tabule -->
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel>
+                <TextBlock Text="StickyFlow – Tabule" FontSize="24" FontWeight="Bold" Foreground="#1F2937"/>
+                <TextBlock Text="Přidej lísteček na tabuli nebo ho chytni za hlavičku a vytáhni ven na plochu (nebo klikni na ↗)."
+                           FontSize="13" Foreground="#6B7280" Margin="0,2,0,0"/>
+            </StackPanel>
+
+            <Button Grid.Column="1" Click="AddNote_Click" Padding="14,8" Cursor="Hand"
+                    Background="#2563EB" Foreground="White" BorderThickness="0" FontWeight="SemiBold" FontSize="14"
+                    VerticalAlignment="Center">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#1D4ED8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+                <TextBlock Text="+ Nový lísteček"/>
+            </Button>
+        </Grid>
+
+        <!-- Mřížka lístečků na tabuli -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="NotesBoard" ItemsSource="{Binding Notes}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="280" MinHeight="260" Margin="0,0,16,16"
+                                Background="{Binding BackgroundColor}"
+                                CornerRadius="12"
+                                BorderBrush="#26000000" BorderThickness="1">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.12"/>
+                            </Border.Effect>
+
+                            <Grid Margin="12">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Hlavička karty (dá se chytit a vytáhnout mimo tabuli) -->
+                                <Grid Grid.Row="0" Background="#01FFFFFF"
+                                      PreviewMouseLeftButtonDown="CardHeader_MouseDown"
+                                      PreviewMouseMove="CardHeader_MouseMove"
+                                      Tag="{Binding}"
+                                      Cursor="SizeAll">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
+                                             FontWeight="Bold" FontSize="15"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="#222222" VerticalAlignment="Center"
+                                             TextWrapping="Wrap" Margin="0,0,6,0"
+                                             LostFocus="SaveOnEdit"/>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource FlatIconButtonStyle}" Padding="6,3"
+                                                Click="DetachNote_Click" Tag="{Binding}"
+                                                ToolTip="Vytáhnout lísteček na plochu">
+                                            <TextBlock Text="↗" FontSize="14" FontWeight="Bold" Foreground="#222222"/>
+                                        </Button>
+                                        <Button Style="{StaticResource FlatIconButtonStyle}" Padding="6,3"
+                                                Click="DeleteNote_Click" Tag="{Binding}"
+                                                ToolTip="Smazat lísteček">
+                                            <TextBlock Text="✕" FontSize="13" FontWeight="Bold" Foreground="#222222"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Štítek, pokud je lísteček právě na ploše -->
+                                <Border Grid.Row="1" Margin="0,6,0,4" Padding="6,2" CornerRadius="6"
+                                        Background="#22000000" HorizontalAlignment="Left"
+                                        Visibility="{Binding IsDetachedToDesktop, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Na ploše" FontSize="11" FontWeight="SemiBold" Foreground="#1F2937" VerticalAlignment="Center"/>
+                                        <Button Style="{StaticResource FlatIconButtonStyle}" Padding="4,0" Margin="6,0,0,0"
+                                                Click="ReturnToBoard_Click" Tag="{Binding}"
+                                                ToolTip="Vrátit lísteček zpět na tabuli">
+                                            <TextBlock Text="↩ Vrátit" FontSize="11" Foreground="#1F2937" TextDecorations="Underline"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Seznam úkolů -->
+                                <ItemsControl Grid.Row="2" ItemsSource="{Binding Tasks}" Margin="0,8,0,8">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,3">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox IsChecked="{Binding IsCompleted}" VerticalAlignment="Top" Margin="0,3,0,0"
+                                                          Checked="SaveOnEdit" Unchecked="SaveOnEdit"/>
+                                                <TextBox Grid.Column="1" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                                                         Background="Transparent" BorderThickness="0" Foreground="#333333"
+                                                         Margin="6,0" TextWrapping="Wrap" AcceptsReturn="True"
+                                                         LostFocus="SaveOnEdit"/>
+                                                <Button Grid.Column="2" Style="{StaticResource FlatIconButtonStyle}" Padding="4,2"
+                                                        Click="RemoveTask_Click" Tag="{Binding}"
+                                                        ToolTip="Smazat úkol" VerticalAlignment="Top">
+                                                    <TextBlock Text="🗑" FontSize="12" Foreground="#333333"/>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Nový úkol + barvy -->
+                                <Grid Grid.Row="3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:TextBox PlaceholderText="Nový úkol + Enter..."
+                                                KeyDown="BoardNewTask_KeyDown" Tag="{Binding}" FontSize="12"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="5,0,0,0" VerticalAlignment="Center">
+                                        <Button Width="16" Height="16" Background="#FFF9C4" BorderThickness="1" Click="Color_Click" Tag="#FFF9C4" Margin="2"/>
+                                        <Button Width="16" Height="16" Background="#E1F5FE" BorderThickness="1" Click="Color_Click" Tag="#E1F5FE" Margin="2"/>
+                                        <Button Width="16" Height="16" Background="#E8F5E9" BorderThickness="1" Click="Color_Click" Tag="#E8F5E9" Margin="2"/>
+                                        <Button Width="16" Height="16" Background="#FCE4EC" BorderThickness="1" Click="Color_Click" Tag="#FCE4EC" Margin="2"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
     </Grid>
 </Window>
