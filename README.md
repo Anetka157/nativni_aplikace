@@ -17,7 +17,7 @@ Desktopová aplikace pro Windows (.NET 8, C#, WPF) ve stylu tabule s lístečky,
 ```powershell
 dotnet publish -c Release -r win-x64 --self-contained false -o publish
 .\publish\StickyFlow.exe
-
+```
 
 ## Ukázkové video
 - Neveřejný odkaz na Youtube: https://youtu.be/TcFe-_2Sqts
